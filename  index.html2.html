@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas 🎄</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--gold:#d4af37;--bg:#0b3d2e;--red:#b3122b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Poppins,'Noto Sans Devanagari',sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#14633f,var(--bg) 60%,#041a13);min-height:100vh;overflow-x:hidden}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.script{font-family:'Great Vibes','Noto Sans Devanagari',cursive;color:var(--gold)}
+.sec{max-width:900px;margin:auto;padding:70px 20px;text-align:center}
+.card{background:rgba(255,255,255,.08);backdrop-filter:blur(8px);border:1px solid rgba(212,175,55,.4);border-radius:20px;padding:24px;margin:14px 0;text-align:left}
+h1{font-size:clamp(2.6rem,9vw,5rem);margin:10px 0}h2{font-size:clamp(2rem,6vw,3rem);margin:0 0 20px}
+.btn{background:linear-gradient(135deg,var(--red),#e0314b);color:#fff;border:1px solid var(--gold);border-radius:30px;padding:12px 26px;font:600 1rem inherit;font-family:inherit;cursor:pointer;transition:.25s;text-decoration:none;display:inline-block}
+.btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 0 22px var(--gold)}
+.btn.sm{padding:6px 14px;font-size:.85rem}.btn.alt{background:#1d7a4d}
+.lights{position:fixed;top:0;left:0;right:0;height:22px;display:flex;justify-content:space-around;z-index:40;pointer-events:none}
+.lights i{width:12px;height:12px;border-radius:50%;margin-top:4px;animation:tw 1.4s infinite alternate}
+@keyframes tw{from{opacity:.3;transform:scale(.8)}to{opacity:1;box-shadow:0 0 14px currentColor}}
+.santa{position:fixed;top:14%;font-size:3rem;white-space:nowrap;z-index:45;pointer-events:none;animation:fly 18s linear infinite}
+@keyframes fly{from{left:-300px}to{left:110%}}
+.float{display:inline-block;font-size:4rem;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-14px) rotate(4deg)}}
+.name{font-size:clamp(3rem,12vw,6rem);text-transform:capitalize;animation:glow 2.5s infinite alternate}
+@keyframes glow{from{text-shadow:0 0 6px var(--gold)}to{text-shadow:0 0 30px var(--gold),0 0 50px #fff}}
+.fade{animation:up .9s both}@keyframes up{from{opacity:0;transform:translateY(30px)}}
+.gift{font-size:5rem;cursor:pointer;display:inline-block;transition:.4s}.gift.open{transform:scale(1.3) rotate(-8deg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.grid img{width:100%;height:220px;object-fit:cover;border-radius:16px;border:2px solid var(--gold)}
+.cd{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.cd div{background:rgba(0,0,0,.35);border:1px solid var(--gold);border-radius:16px;padding:14px 18px;min-width:78px}
+.cd b{display:block;font-size:2rem;color:var(--gold)}
+.bar{position:fixed;top:30px;right:12px;z-index:60;display:flex;gap:8px}
+input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--gold);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;margin:4px 0 10px}
+label{font-size:.85rem;opacity:.85}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs .btn.on{background:var(--gold);color:#000}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #fff3;padding:10px 0}
+.tag{color:var(--gold)}.msg{padding:8px;color:#ffd}
+</style></head><body>
+<canvas id="fx"></canvas><div class="lights" id="lights"></div><div id="app"></div>
+<script>
+/* ====== 1) PUT YOUR SUPABASE VALUES HERE (anon key is public by design; security = RLS in schema.sql) ====== */
+const CFG={url:"https://mawwrsqjwobyeswuilav.supabase.co",key:"sb_publishable_mv9zH8mDLq-efjCAhV27Xw_XoTrJtCD"};
+const sb=supabase.createClient(CFG.url,CFG.key);
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=localStorage.lang||'en',S={},CUR=null,timer,audio;
+const DEF={sender:"Santa",venue:"Rose Garden Hall",address:"12 Main Street, Your City",date:"2026-12-25T18:00",countdown:"2026-12-25T00:00",
+title_en:"You are invited to our Christmas Party!",title_hi:"आप हमारी क्रिसमस पार्टी में आमंत्रित हैं!",
+msg_en:"Join us for a night of joy, music, food and laughter.",msg_hi:"खुशी, संगीत, खाने और हँसी की एक शानदार शाम में हमारे साथ शामिल हों।",
+wish_en:"Wishing you peace, love and joy this Christmas!",wish_hi:"इस क्रिसमस आपको शांति, प्रेम और खुशियाँ मिलें!",
+phone:"",music:"",instagram:"",facebook:"",rsvp_en:"Please reply before 20 December.",rsvp_hi:"कृपया 20 दिसंबर से पहले बताएँ।",
+cs_title_en:"",cs_title_hi:"",cs_text_en:"",cs_text_hi:"",accent:"#d4af37",bg:"#0b3d2e",gallery:[]};
+const U={en:{home:"Welcome",enter:"Enter your name to get your card",create:"Create my card 🎁",about:"About Christmas",cel:"Celebrations Around the World",tra:"Christmas Traditions",wis:"Christmas Wishes",inv:"Your Invitation",gal:"Gallery",cnt:"Christmas Countdown",rsvp:"RSVP",from:"From",to:"To",when:"Date & Time",where:"Venue",addr:"Address",call:"Contact",days:"Days",hrs:"Hours",min:"Minutes",sec:"Seconds",yes:"I will come 🎉",no:"Can't make it",maybe:"Maybe",guests:"Guests",send:"Send RSVP",thanks:"Thank you! Your reply is saved 🎄",yname:"Your name",wa:"Share on WhatsApp",tg:"Telegram",open:"Tap the gift to open 🎁",mus:"Music",merry:"Merry Christmas"},
+hi:{home:"स्वागत",enter:"अपना कार्ड पाने के लिए नाम लिखें",create:"मेरा कार्ड बनाएँ 🎁",about:"क्रिसमस के बारे में",cel:"दुनिया भर में उत्सव",tra:"क्रिसमस की परंपराएँ",wis:"क्रिसमस की शुभकामनाएँ",inv:"आपका निमंत्रण",gal:"गैलरी",cnt:"क्रिसमस काउंटडाउन",rsvp:"आरएसवीपी",from:"की ओर से",to:"प्रिय",when:"तारीख और समय",where:"स्थान",addr:"पता",call:"संपर्क",days:"दिन",hrs:"घंटे",min:"मिनट",sec:"सेकंड",yes:"मैं आऊँगा/आऊँगी 🎉",no:"नहीं आ पाऊँगा/पाऊँगी",maybe:"शायद",guests:"मेहमान",send:"जवाब भेजें",thanks:"धन्यवाद! आपका जवाब सेव हो गया 🎄",yname:"आपका नाम",wa:"व्हाट्सऐप पर भेजें",tg:"टेलीग्राम",open:"उपहार खोलने के लिए टैप करें 🎁",mus:"संगीत",merry:"क्रिसमस की शुभकामनाएँ"}};
+const t=k=>U[lang][k]||k;
+const TXT={en:{about:"Christmas, celebrated on 25 December, marks the birth of Jesus Christ. Its roots lie in Christian faith, blended over centuries with winter traditions of light, giving and togetherness. It is a day of love, forgiveness and hope for people of all backgrounds.",
+cel:[["🇮🇳 India","Midnight Mass, star lanterns, plum cake and carols"],["🇺🇸 USA","Decorated trees, stockings and Santa's visit"],["🇲🇽 Mexico","Las Posadas processions and piñatas"],["🇵🇭 Philippines","Simbang Gabi and giant Parol lanterns"],["🇩🇪 Germany","Christmas markets and Advent calendars"]],
+tra:[["🎄","Christmas Tree","Evergreen symbol of eternal life"],["🎅","Santa Claus","Inspired by St. Nicholas, giver of gifts"],["🎁","Gifts","Remember the gifts of the Three Wise Men"],["🔔","Bells","Ring in joy and call people together"],["⭐","Star","The Star of Bethlehem guided the Wise Men"],["🕯️","Candles","Light that drives away darkness"],["🧦","Decorations","Wreaths, lights and ornaments for the home"]],
+wis:["May your Christmas sparkle with moments of love, laughter and goodies galore.","Wishing you a season filled with warmth, family and peace.","May the magic of Christmas stay with you all year long.","Merry Christmas and a very Happy New Year!"]},
+hi:{about:"25 दिसंबर को मनाया जाने वाला क्रिसमस यीशु मसीह के जन्म का पर्व है। सदियों में इसमें रोशनी, देने और साथ रहने की सर्दियों की परंपराएँ भी जुड़ गईं। यह सभी के लिए प्रेम, क्षमा और आशा का दिन है।",
+cel:[["🇮🇳 भारत","मध्यरात्रि प्रार्थना, तारे की लालटेन, प्लम केक और कैरोल"],["🇺🇸 अमेरिका","सजे पेड़, मोज़े और सांता की भेंट"],["🇲🇽 मेक्सिको","लास पोसादास जुलूस और पिनाटा"],["🇵🇭 फिलीपींस","सिम्बांग गाबी और विशाल परोल लालटेन"],["🇩🇪 जर्मनी","क्रिसमस बाज़ार और एडवेंट कैलेंडर"]],
+tra:[["🎄","क्रिसमस ट्री","सदाबहार जीवन का प्रतीक"],["🎅","सांता क्लॉज़","संत निकोलस से प्रेरित, उपहार देने वाले"],["🎁","उपहार","तीन ज्ञानियों के उपहारों की याद"],["🔔","घंटियाँ","खुशी बजाती और सबको बुलाती हैं"],["⭐","तारा","बेथलहम के तारे ने राह दिखाई"],["🕯️","मोमबत्तियाँ","अंधकार मिटाने वाली रोशनी"],["🧦","सजावट","घर के लिए माला, लड़ियाँ और सजावट"]],
+wis:["आपका क्रिसमस प्रेम, हँसी और मिठाइयों से भरा रहे।","गर्मजोशी, परिवार और शांति से भरा मौसम मुबारक हो।","क्रिसमस का जादू पूरे साल आपके साथ रहे।","मेरी क्रिसमस और नया साल मुबारक!"]}};
+const slugify=n=>n.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}-]/gu,'');
+const go=p=>{history.pushState({},'',p);route()};
+const link=s=>location.origin+'/invite/'+encodeURIComponent(s);
+
+/* ---------- FX: snow + fireworks ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let flakes=[],sparks=[];
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
+for(let i=0;i<90;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*3+1,s:Math.random()+.5,d:Math.random()*6});
+function burst(x,y){for(let i=0;i<60;i++){const a=Math.random()*6.28,v=Math.random()*5+1;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:60,c:`hsl(${Math.random()*60+(Math.random()<.5?0:40)},100%,65%)`})}}
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#fff';
+flakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(f.d+=.01);if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.28);cx.fill()});
+sparks=sparks.filter(p=>p.l-->0);sparks.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;cx.fillStyle=p.c;cx.globalAlpha=p.l/60;cx.fillRect(p.x,p.y,3,3)});cx.globalAlpha=1;requestAnimationFrame(loop)})();
+$('#lights').innerHTML=Array.from({length:30},(_,i)=>`<i style="background:${['#f33','#fc3','#3c6','#39f'][i%4]};color:${['#f33','#fc3','#3c6','#39f'][i%4]};animation-delay:${i*.15}s"></i>`).join('');
+
+/* ---------- ROUTER ---------- */
+async function route(){
+ clearInterval(timer);scrollTo(0,0);
+ try{const r=await sb.from('settings').select('data').eq('id',1).maybeSingle();S={...DEF,...(r.data?.data||{})}}catch(e){S={...DEF}}
+ document.documentElement.style.setProperty('--gold',S.accent);document.documentElement.style.setProperty('--bg',S.bg);
+ const p=location.pathname.replace(/\/+$/,'');
+ if(p==='/admin')return admin();
+ const m=p.match(/^\/invite\/(.+)$/);CUR=null;
+ if(m){const slug=decodeURIComponent(m[1]);let row=null;try{row=(await sb.rpc('get_invitation',{p_slug:slug})).data?.[0]}catch(e){}
+  CUR=row||{slug,name:slug.replace(/-/g,' ')}}
+ site();
+}
+addEventListener('popstate',route);
+
+/* ---------- GUEST SITE ---------- */
+function bar(){return `<div class="bar"><button class="btn sm" onclick="setLang()">${lang==='en'?'हिंदी':'English'}</button><button class="btn sm alt" id="mb" onclick="music()">🎵</button></div>`}
+function setLang(){lang=lang==='en'?'hi':'en';localStorage.lang=lang;location.pathname==='/admin'?admin():site()}
+function music(){if(!S.music)return;if(!audio){audio=new Audio(S.music);audio.loop=true}audio.paused?audio.play().catch(()=>{}):audio.pause();$('#mb').textContent=audio.paused?'🎵':'⏸️'}
+function site(){
+ clearInterval(timer);const L=lang,g=k=>S[k+'_'+L]||S[k+'_en']||'',X=TXT[L],n=CUR?.name,
+ msg=CUR?(CUR['msg_'+L]||g('msg')):g('msg'),imgs=[...(CUR?.photo?[CUR.photo]:[]),...(S.gallery||[])];
+ const link_=CUR?link(CUR.slug):location.origin,wtxt=encodeURIComponent(`🎄 ${n||''} — ${g('title')}\n${link_}`);
+ app.innerHTML=`<div class="santa">🦌🦌🦌🛷🎅</div>${bar()}
+ <section class="sec fade" id="home"><div class="float">🎄</div><div class="float" style="animation-delay:.5s">⛄</div>
+ <h1 class="script">${t('merry')}</h1>
+ ${n?`<div class="script name">${esc(n)}</div><p>${t('from')} ${esc(S.sender)}</p>`:
+ `<div class="card"><label>${t('enter')}</label><input id="nm" placeholder="${t('yname')}"><button class="btn" onclick="mk()">${t('create')}</button></div>`}
+ <p><a class="btn alt" href="#inv">${t('inv')} ↓</a></p></section>
+ <section class="sec" id="about"><h2 class="script">${t('about')}</h2><div class="card">${X.about}</div></section>
+ <section class="sec"><h2 class="script">${t('cel')}</h2>${X.cel.map(c=>`<div class="card"><b class="tag">${c[0]}</b> — ${c[1]}</div>`).join('')}</section>
+ <section class="sec"><h2 class="script">${t('tra')}</h2><div class="grid">${X.tra.map(c=>`<div class="card"><div style="font-size:2.4rem">${c[0]}</div><b>${c[1]}</b><br><small>${c[2]}</small></div>`).join('')}</div></section>
+ <section class="sec"><h2 class="script">${t('wis')}</h2><div class="gift" id="gf" onclick="gift(event)">🎁</div><p>${t('open')}</p><div id="gw" class="card" style="display:none">${esc(g('wish'))}</div>${X.wis.map(w=>`<div class="card">✨ ${w}</div>`).join('')}</section>
+ <section class="sec" id="inv"><h2 class="script">${t('inv')}</h2><div class="card">
+ <h3 class="tag">${esc(g('title'))}</h3>${n?`<p>${t('to')}: <b>${esc(n)}</b></p>`:''}<p>${esc(msg)}</p>
+ <p>👤 ${t('from')}: ${esc(S.sender)}<br>📅 ${t('when')}: ${new Date(S.date).toLocaleString(L==='hi'?'hi-IN':'en-IN',{dateStyle:'full',timeStyle:'short'})}<br>📍 ${t('where')}: ${esc(S.venue)}<br>🏠 ${t('addr')}: ${esc(S.address)}
+ ${S.phone?`<br>📞 ${t('call')}: <a style="color:var(--gold)" href="tel:${esc(S.phone)}">${esc(S.phone)}</a>`:''}</p>
+ <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(S.venue+' '+S.address)}">🗺️ Map</a>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${wtxt}">${t('wa')}</a>
+ <a class="btn alt" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link_)}&text=${wtxt}">${t('tg')}</a></div>
+ ${g('cs_title')?`<div class="card"><h3 class="tag">${esc(g('cs_title'))}</h3>${esc(g('cs_text'))}</div>`:''}</section>
+ <section class="sec"><h2 class="script">${t('gal')}</h2><div class="grid">${imgs.map(u=>`<img loading="lazy" src="${esc(u)}" alt="">`).join('')||['🎄','🎅','⛄','🦌'].map(e=>`<div class="card float" style="text-align:center">${e}</div>`).join('')}</div></section>
+ <section class="sec"><h2 class="script">${t('cnt')}</h2><div class="cd" id="cd"></div></section>
+ <section class="sec"><h2 class="script">${t('rsvp')}</h2><div class="card"><p>${esc(g('rsvp'))}</p><div id="rf">
+ <label>${t('yname')}</label><input id="rn" value="${esc(n||'')}"><div class="row"><div><select id="rs"><option value="yes">${t('yes')}</option><option value="maybe">${t('maybe')}</option><option value="no">${t('no')}</option></select></div>
+ <div><input id="rg" type="number" min="0" max="20" value="1" aria-label="${t('guests')}" placeholder="${t('guests')}"></div></div><button class="btn" onclick="rsvp()">${t('send')}</button></div></div>
+ <p>${S.instagram?`<a class="btn sm" href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a> `:''}${S.facebook?`<a class="btn sm" href="${esc(S.facebook)}" target="_blank" rel="noopener">Facebook</a>`:''}</p></section>`;
+ const tick=()=>{let d=Math.max(0,new Date(S.countdown)-Date.now())/1000;const v=[[d/86400,'days'],[d%86400/3600,'hrs'],[d%3600/60,'min'],[d%60,'sec']];
+  $('#cd').innerHTML=v.map(x=>`<div><b>${Math.floor(x[0])}</b>${t(x[1])}</div>`).join('')};tick();timer=setInterval(tick,1000);
+}
+function mk(){const s=slugify($('#nm').value);if(s)go('/invite/'+encodeURIComponent(s))}
+function gift(e){$('#gf').classList.add('open');$('#gw').style.display='block';for(let i=0;i<4;i++)setTimeout(()=>burst(e.clientX+(Math.random()-.5)*200,e.clientY-Math.random()*150),i*250)}
+async function rsvp(){const name=$('#rn').value.trim();if(!name)return;
+ const {error}=await sb.from('rsvps').insert({slug:CUR?.slug||null,name,status:$('#rs').value,guests:+$('#rg').value||0});
+ $('#rf').innerHTML=`<p>${error?'⚠️ '+esc(error.message):t('thanks')}</p>`;if(!error)burst(innerWidth/2,innerHeight/2)}
+
+/* ---------- ADMIN ---------- */
+let tab='site',invs=[],editing=null,flash='';
+const FIELDS=[['sender','Sender name'],['venue','Party venue'],['address','Full address & location'],['date','Party date & time','datetime-local'],['countdown','Countdown date','datetime-local'],['phone','Contact number'],['title_en','Invitation title (EN)'],['title_hi','Invitation title (HI)'],['msg_en','Default personal message (EN)','area'],['msg_hi','Default personal message (HI)','area'],['wish_en','Christmas wish (EN)','area'],['wish_hi','Christmas wish (HI)','area'],['rsvp_en','RSVP details (EN)'],['rsvp_hi','RSVP details (HI)'],['music','Background music URL (mp3)'],['instagram','Instagram link'],['facebook','Facebook link'],['cs_title_en','Custom section title (EN)'],['cs_title_hi','Custom section title (HI)'],['cs_text_en','Custom section text (EN)','area'],['cs_text_hi','Custom section text (HI)','area'],['accent','Gold / accent colour','color'],['bg','Background green','color']];
+async function admin(){
+ clearInterval(timer);const {data:{session}}=await sb.auth.getSession();
+ if(!session){app.innerHTML=`${bar()}<section class="sec"><h2 class="script">Admin 🔐</h2><div class="card"><label>Email</label><input id="em" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" onclick="login()">Login</button><p class="msg" id="le"></p></div></section>`;return}
+ invs=(await sb.from('invitations').select('*').order('created_at',{ascending:false})).data||[];
+ const rs=(await sb.from('rsvps').select('*').order('created_at',{ascending:false})).data||[];
+ const tabs=['site','invitations','rsvps','qr'].map(x=>`<button class="btn sm ${tab===x?'on':''}" onclick="tab='${x}';admin()">${x.toUpperCase()}</button>`).join(' ');
+ let body='';
+ if(tab==='site')body=`<div class="card"><div class="row">${FIELDS.map(([k,l,ty])=>`<div><label>${l}</label>${ty==='area'?`<textarea data-k="${k}" rows="3">${esc(S[k])}</textarea>`:`<input data-k="${k}" type="${ty||'text'}" value="${esc(S[k])}">`}</div>`).join('')}</div>
+ <h3 class="tag">Gallery photos</h3><div class="grid">${(S.gallery||[]).map((u,i)=>`<div><img src="${esc(u)}" alt=""><button class="btn sm" onclick="delPhoto(${i})">Delete</button></div>`).join('')}</div>
+ <input type="file" accept="image/*" id="gp" multiple onchange="addPhotos(this)">
+ <button class="btn" onclick="saveSite()">💾 Save & Publish</button> <a class="btn alt" href="/" target="_blank">👁 Preview</a> <button class="btn sm" onclick="resetSite()">Reset to defaults</button></div>`;
+ if(tab==='invitations')body=`<div class="card"><h3 class="tag">${editing?'Edit':'New'} invitation</h3><div class="row"><div><label>Receiver name</label><input id="in" value="${esc(editing?.name||'')}"></div><div><label>Photo of this person</label><input type="file" id="ip" accept="image/*"></div></div>
+ <label>Personal message (EN)</label><textarea id="ie" rows="2">${esc(editing?.msg_en||'')}</textarea><label>Personal message (HI)</label><textarea id="ih" rows="2">${esc(editing?.msg_hi||'')}</textarea>
+ <button class="btn" onclick="saveInv()">Save invitation</button> ${editing?'<button class="btn sm" onclick="editing=null;admin()">Cancel</button>':''}
+ <h3 class="tag">Bulk create (one name per line)</h3><textarea id="bk" rows="4" placeholder="Rahul&#10;Priya&#10;Amit"></textarea><button class="btn alt" onclick="bulk()">Create all</button></div>
+ <div class="card">${invs.map(i=>{const u=link(i.slug),w=encodeURIComponent(`🎄 ${i.name}, ${S.title_en}\n${u}`);return `<div class="item"><span>${i.photo?`<img src="${esc(i.photo)}" width="36" height="36" style="border-radius:50%;object-fit:cover;vertical-align:middle"> `:''}<b>${esc(i.name)}</b> <small>/invite/${esc(i.slug)}</small></span><span>
+ <a class="btn sm alt" target="_blank" rel="noopener" href="https://wa.me/?text=${w}">WhatsApp</a> <a class="btn sm alt" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${w}">Telegram</a>
+ <button class="btn sm" onclick="navigator.clipboard.writeText('${esc(u)}')">Copy</button> <a class="btn sm" href="/invite/${esc(encodeURIComponent(i.slug))}" target="_blank">Open</a>
+ <button class="btn sm" onclick="editInv('${esc(i.slug)}')">Edit</button> <button class="btn sm" onclick="delInv('${esc(i.slug)}')">Delete</button></span></div>`}).join('')||'No invitations yet.'}</div>`;
+ if(tab==='rsvps')body=`<div class="card">${rs.map(r=>`<div class="item"><span><b>${esc(r.name)}</b> — ${esc(r.status)} (${r.guests})</span><small>${new Date(r.created_at).toLocaleString()}</small></div>`).join('')||'No replies yet.'}</div>`;
+ if(tab==='qr')body=`<div class="card" style="text-align:center"><p>Scan → opens the site → guest types name → personal card is created instantly.</p><div id="qr" style="background:#fff;display:inline-block;padding:12px"></div><p>${esc(location.origin)}/</p><button class="btn" onclick="dlQR()">Download QR</button></div>`;
+ app.innerHTML=`${bar()}<section class="sec" style="text-align:left"><h2 class="script">Admin Dashboard</h2><div class="tabs">${tabs} <button class="btn sm" onclick="sb.auth.signOut().then(admin)">Logout</button></div><p class="msg">${esc(flash)}</p>${body}</section>`;flash='';
+ if(tab==='qr'){const q=qrcode(0,'M');q.addData(location.origin+'/');q.make();$('#qr').innerHTML=q.createImgTag(8)}
+}
+async function login(){const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});error?$('#le').textContent=error.message:admin()}
+async function upload(f){const p=Date.now()+'-'+f.name.replace(/[^\w.]/g,'_');const {error}=await sb.storage.from('photos').upload(p,f);if(error)throw error;return sb.storage.from('photos').getPublicUrl(p).data.publicUrl}
+async function persist(){const {error}=await sb.from('settings').upsert({id:1,data:S});flash=error?error.message:'✅ Saved & published';}
+async function saveSite(){document.querySelectorAll('[data-k]').forEach(e=>S[e.dataset.k]=e.value);await persist();admin()}
+async function resetSite(){if(confirm('Reset all site settings?')){S={...DEF};await persist();admin()}}
+async function addPhotos(el){try{for(const f of el.files)(S.gallery=S.gallery||[]).push(await upload(f));await persist()}catch(e){flash=e.message}admin()}
+async function delPhoto(i){S.gallery.splice(i,1);await persist();admin()}
+function editInv(s){editing=invs.find(i=>i.slug===s);admin()}
+async function saveInv(){const name=$('#in').value.trim();if(!name)return;const row={slug:editing?.slug||slugify(name),name,msg_en:$('#ie').value,msg_hi:$('#ih').value,photo:editing?.photo||null};
+ try{const f=$('#ip').files[0];if(f)row.photo=await upload(f)}catch(e){flash=e.message}
+ const {error}=await sb.from('invitations').upsert(row);flash=error?error.message:'✅ Invitation saved';editing=null;admin()}
+async function bulk(){const rows=$('#bk').value.split('\n').map(x=>x.trim()).filter(Boolean).map(n=>({slug:slugify(n),name:n}));
+ if(rows.length){const {error}=await sb.from('invitations').upsert(rows,{ignoreDuplicates:true});flash=error?error.message:`✅ ${rows.length} invitations created`}admin()}
+async function delInv(s){if(confirm('Delete?')){await sb.from('invitations').delete().eq('slug',s);admin()}}
+function dlQR(){const a=document.createElement('a');a.href=$('#qr img').src;a.download='christmas-qr.png';a.click()}
+route();
+</script></body></html>
